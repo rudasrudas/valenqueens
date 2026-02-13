@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Valenqueens </title>
+    <style>
+        .heart {
+            position: fixed;
+            font-size: 100px;
+            opacity: 0;
+            pointer-events: none;
+            z-index: -1;
+            animation: fall linear forwards;
+        }
+
+        @keyframes fall {
+            0% {
+                opacity: 0.7;
+                transform: translateY(0) rotate(0deg);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(100vh) rotate(360deg);
+            }
+        }
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f2c6c6;
+        }
+        .container {
+            text-align: center;
+        }
+        .board {
+            display: inline-grid;
+            grid-template-columns: repeat(9, 1fr);
+            width: 405px;
+            height: 405px;
+            margin: 20px auto;
+            border: 5px solid #333;
+        }
+        .cell {
+            width: 45px;
+            height: 45px;
+            background: white;
+            border: none;
+            cursor: pointer;
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+            position: relative;
+            margin: 0;
+        }
+        .cell:hover {
+            filter: brightness(0.95);
+        }
+        .cell.region-0 { background: rgb(147, 108, 175); }
+        .cell.region-1 { background: #9a93e7; }
+        .cell.region-2 { background: #7ec1e4; }
+        .cell.region-3 { background: #b7fdd7; }
+        .cell.region-4 { background: #faf4f4; }
+        .cell.region-5 { background: #e6a3b9; }
+        .cell.region-6 { background: #ac341e; }
+        .cell.region-7 { background: #e9484b; }
+        .cell.region-8 { background: #83ca93; }
+        .cell.border-top { border-top: 2px solid #333; }
+        .cell.border-right { border-right: 2px solid #333; }
+        .cell.border-bottom { border-bottom: 2px solid #333; }
+        .cell.border-left { border-left: 2px solid #333; }
+        .cell.border-top-thin { border-top: 1px solid #33333388; }
+        .cell.border-right-thin { border-right: 1px solid #33333388; }
+        .cell.border-bottom-thin { border-bottom: 1px solid #33333388; }
+        .cell.border-left-thin { border-left: 1px solid #33333388; }
+        .cell.error {
+            background: #ffcdd2 !important;
+            animation: shake 0.3s;
+        }
+        .cell.queen::before {
+            content: '👑';
+        }
+        .cell.x::before {
+            content: '×';
+            color: #333333aa;
+        }
+        .win {
+            color: #4caf50;
+            font-weight: bold;
+        }
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            margin: 5px;
+            cursor: pointer;
+        }
+        .timer {
+            font-size: 32px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .timer.stopped {
+            color: #4caf50;
+        }
+        .btn {
+            border: #e0a1a1;
+            background-color: #b52323;
+            color: #fff;
+            border-radius: 10px;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        #name {
+            width: 150px; 
+            font-size: 16px; 
+            background-color: #ffffff; 
+            border: solid 1px #b52323; 
+            color: #000000; 
+            border-radius: 5px; 
+            padding: 5px;
+        }
+
+        #name::placeholder {
+            color: #a36363;
+        }
+
+        .board.finished {
+            transform: scale(0.5);
+            transform-origin: top center;
+            transition: transform 0.5s ease;
+            margin-bottom: -225px; /* Compensate for the space (half of 450px) */
+        }
+
+        .score-card {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin: 20px auto;
+            max-width: 400px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            text-align: left;
+        }
+
+        .score-card h2 {
+            margin: 0 0 20px 0;
+            text-align: center;
+            color: #000000;
+        }
+
+        .score-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .score-row.total {
+            border-bottom: none;
+            border-top: 2px solid #333;
+            margin-top: 10px;
+            font-weight: bold;
+            font-size: 20px;
+        }
+
+        .score-row.bonus {
+            color: #4caf50;
+        }
+
+        .score-label {
+            font-weight: 500;
+        }
+
+        .score-value {
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="prescreen" style="display: flex; flex-direction: column; gap: 5px; align-items: center;">
+            <div>
+                <h1>💖Happy Valenqueens day!💖</h1>
+                <p>Enjoy an exclusive edition of Queens 😘</p>
+            </div>
+            <div>
+                <p>Enter name to begin:</p>
+                <input id="name" type="text" style="" placeholder="Name..."/>
+            </div>
+            <button class="btn" onclick="startGame()" style="font-size: 20px; padding: 15px 30px; margin-top: 15px;">Start Game</button>
+        </div>
+        <div id="gamescreen" style="display: none;">
+            <div class="timer" id="timer">00:00</div>
+            <div class="board" id="board"></div>
+            <button class="reset btn" style="display: block;" onclick="resetBoard()">Reset</button>
+        </div>
+        <div id="finishscreen" style="display: none;">
+            <div class="score-card">
+                <h2>Puzzle Complete!</h2>
+                <div id="scoreBreakdown"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Define the puzzle - each number represents a region (0-8)
+        const puzzle = [
+            [3,3,3,3,2,2,2,2,2],
+            [3,8,7,7,2,7,7,1,1],
+            [8,7,4,7,7,7,7,7,1],
+            [8,7,4,7,7,7,7,6,1],
+            [8,7,7,7,7,7,7,6,1],
+            [8,8,7,7,7,6,6,1,1],
+            [5,8,8,6,6,6,1,1,1],
+            [5,5,8,8,6,0,0,0,1],
+            [5,5,5,0,0,0,1,1,1]
+        ];
+
+        const SIZE = 9;
+        let board = Array(SIZE).fill(null).map(() => Array(SIZE).fill(null));
+
+        let timerInterval = null;
+        let startTime = null;
+        let elapsedTime = 0;
+        let gameActive = false;
+
+        function createFallingHeart() {
+            const heart = document.createElement('div');
+            heart.className = 'heart';
+            heart.textContent = '♥';
+            heart.style.left = Math.random() * 100 + 'vw';
+            heart.style.top = Math.random() * 10 + 'vw';
+            heart.style.color = `hsl(${Math.random() * 60 + 320}, 70%, 70%)`; // Pink-ish hues
+            heart.style.fontSize = (Math.random() * 15 + 30) + 'px';
+            
+            const duration = Math.random() * 3 + 4; // 4-7 seconds
+            heart.style.animationDuration = duration + 's';
+            
+            document.body.appendChild(heart);
+            
+            setTimeout(() => {
+                heart.remove();
+            }, duration * 1000);
+        }
+
+        function startHeartAnimation() {
+            setInterval(createFallingHeart, 300); // New heart every 300ms
+        }
+
+        startHeartAnimation();
+
+        function startGame() {
+            document.getElementById('prescreen').style.display = 'none';
+            document.getElementById('gamescreen').style.display = 'block';
+            
+            startTime = Date.now();
+            gameActive = true;
+            timerInterval = setInterval(updateTimer, 100);
+            
+            initBoard();
+        }
+
+        function updateTimer() {
+            if (!gameActive) return;
+            
+            elapsedTime = Date.now() - startTime;
+            const totalSeconds = Math.floor(elapsedTime / 1000);
+            const minutes = Math.floor(totalSeconds / 60);
+            const seconds = totalSeconds % 60;
+            
+            document.getElementById('timer').textContent = 
+                String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+        }
+
+        function stopTimer() {
+            gameActive = false;
+            clearInterval(timerInterval);
+            document.getElementById('timer').classList.add('stopped');
+            startHeartAnimation();
+            
+            // Delay finish screen slightly for effect
+            setTimeout(showFinishScreen, 500);
+        }
+
+        function initBoard() {
+            const boardEl = document.getElementById('board');
+            boardEl.innerHTML = '';
+            
+            for (let r = 0; r < SIZE; r++) {
+                for (let c = 0; c < SIZE; c++) {
+                    const cell = document.createElement('button');
+                    cell.className = `cell region-${puzzle[r][c]}`;
+                    cell.dataset.row = r;
+                    cell.dataset.col = c;
+                    
+                    // Add borders where regions differ (thick) or match (thin)
+                    if (r === 0) {
+                        cell.classList.add('border-top');
+                    } else if (puzzle[r][c] !== puzzle[r-1][c]) {
+                        cell.classList.add('border-top');
+                    } else {
+                        cell.classList.add('border-top-thin');
+                    }
+                    
+                    if (c === SIZE-1) {
+                        cell.classList.add('border-right');
+                    } else if (puzzle[r][c] !== puzzle[r][c+1]) {
+                        cell.classList.add('border-right');
+                    } else {
+                        cell.classList.add('border-right-thin');
+                    }
+                    
+                    if (r === SIZE-1) {
+                        cell.classList.add('border-bottom');
+                    } else if (puzzle[r][c] !== puzzle[r+1][c]) {
+                        cell.classList.add('border-bottom');
+                    } else {
+                        cell.classList.add('border-bottom-thin');
+                    }
+                    
+                    if (c === 0) {
+                        cell.classList.add('border-left');
+                    } else if (puzzle[r][c] !== puzzle[r][c-1]) {
+                        cell.classList.add('border-left');
+                    } else {
+                        cell.classList.add('border-left-thin');
+                    }
+                    
+                    cell.onmousedown = () => startDrag(r, c);
+                    cell.onmouseenter = () => continueDrag(r, c);
+                    boardEl.appendChild(cell);
+                }
+            }
+            
+            document.addEventListener('mouseup', endDrag);
+        }
+
+        function toggleCell(r, c) {
+            if (board[r][c] === null) {
+                board[r][c] = 'x';
+            } else if (board[r][c] === 'x') {
+                board[r][c] = 'queen';
+            } else {
+                board[r][c] = null;
+            }
+            render();
+            checkSolution();
+        }
+
+        function render() {
+            for (let r = 0; r < SIZE; r++) {
+                for (let c = 0; c < SIZE; c++) {
+                    const cell = document.querySelector(`[data-row="${r}"][data-col="${c}"]`);
+                    
+                    // Save border classes
+                    const savedBorders = [];
+                    const borderClasses = ['border-top', 'border-right', 'border-bottom', 'border-left',
+                                        'border-top-thin', 'border-right-thin', 'border-bottom-thin', 'border-left-thin'];
+                    borderClasses.forEach(cls => {
+                        if (cell.classList.contains(cls)) {
+                            savedBorders.push(cls);
+                        }
+                    });
+                    
+                    // Reset and rebuild classes
+                    cell.className = `cell region-${puzzle[r][c]}`;
+                    savedBorders.forEach(cls => cell.classList.add(cls));
+                    
+                    if (board[r][c]) {
+                        cell.classList.add(board[r][c]);
+                    }
+                }
+            }
+        }
+
+
+        let isDragging = false;
+        let dragMode = null; // 'add-x' or null
+
+        function startDrag(r, c) {
+            isDragging = true;
+            
+            // Determine drag mode based on current cell state
+            if (board[r][c] === null) {
+                dragMode = 'add-x';
+                board[r][c] = 'x';
+            } else  {
+                // If it's a queen, just toggle it normally
+                toggleCell(r, c);
+                validate();
+                isDragging = false;
+                return;
+            }
+            
+            render();
+        }
+
+        function continueDrag(r, c) {
+            if (!isDragging || dragMode !== 'add-x') return;
+            
+            // Only mark as X if cell is empty
+            if (board[r][c] === null) {
+                board[r][c] = 'x';
+                render();
+            }
+        }
+
+        function endDrag() {
+            isDragging = false;
+            dragMode = null;
+        }
+
+        function validate() {
+            const errors = new Set();
+            
+            // Check rows - exactly one queen per row
+            for (let r = 0; r < SIZE; r++) {
+                const queens = board[r].filter(c => c === 'queen').length;
+                if (queens > 1) {
+                    for (let c = 0; c < SIZE; c++) {
+                        if (board[r][c] === 'queen') errors.add(`${r},${c}`);
+                    }
+                }
+            }
+            
+            // Check columns - exactly one queen per column
+            for (let c = 0; c < SIZE; c++) {
+                const queens = board.map(row => row[c]).filter(cell => cell === 'queen').length;
+                if (queens > 1) {
+                    for (let r = 0; r < SIZE; r++) {
+                        if (board[r][c] === 'queen') errors.add(`${r},${c}`);
+                    }
+                }
+            }
+            
+            // Check regions - exactly one queen per region
+            for (let region = 0; region < 9; region++) {
+                const queensInRegion = [];
+                for (let r = 0; r < SIZE; r++) {
+                    for (let c = 0; c < SIZE; c++) {
+                        if (puzzle[r][c] === region && board[r][c] === 'queen') {
+                            queensInRegion.push([r, c]);
+                        }
+                    }
+                }
+                console.log(queensInRegion);
+                if (queensInRegion.length > 1) {
+                    queensInRegion.forEach(([r, c]) => errors.add(`${r},${c}`));
+                }
+            }
+            
+            // Check adjacency - no two queens can touch (including diagonally)
+            for (let r1 = 0; r1 < SIZE; r1++) {
+                for (let c1 = 0; c1 < SIZE; c1++) {
+                    if (board[r1][c1] !== 'queen') continue;
+                    
+                    // Check all 8 surrounding cells
+                    for (let dr = -1; dr <= 1; dr++) {
+                        for (let dc = -1; dc <= 1; dc++) {
+                            if (dr === 0 && dc === 0) continue; // Skip self
+                            
+                            const r2 = r1 + dr;
+                            const c2 = c1 + dc;
+                            
+                            if (r2 >= 0 && r2 < SIZE && c2 >= 0 && c2 < SIZE) {
+                                if (board[r2][c2] === 'queen') {
+                                    errors.add(`${r1},${c1}`);
+                                    errors.add(`${r2},${c2}`);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            
+            // Apply error styling
+            for (let r = 0; r < SIZE; r++) {
+                for (let c = 0; c < SIZE; c++) {
+                    const cell = document.querySelector(`[data-row="${r}"][data-col="${c}"]`);
+                    if (errors.has(`${r},${c}`)) {
+                        cell.classList.add('error');
+                    }
+                }
+            }
+        }
+
+        function checkSolution() {
+            let queensCount = 0;
+            
+            // Collect all queens
+            for (let r = 0; r < SIZE; r++) {
+                for (let c = 0; c < SIZE; c++) {
+                    if (board[r][c] === 'queen') queensCount++;
+                }
+            }
+
+            // Check if we have exactly 9 queens
+            if (queensCount !== 9) {
+                return;
+            }
+            
+            // Clear previous errors before checking
+            document.querySelectorAll('.cell.error').forEach(cell => {
+                cell.classList.remove('error');
+            });
+            
+            // Check all constraints
+            validate();
+            
+            // Check if there are any errors
+            const hasErrors = document.querySelectorAll('.cell.error').length > 0;
+            
+            if (!hasErrors) {
+                stopTimer();
+            }
+        }
+
+        function resetBoard() {
+            board = Array(SIZE).fill(null).map(() => Array(SIZE).fill(null));
+            render();
+        }
+
+        function calculateScore(timeInSeconds, playerName) {
+            const bonuses = [];
+            let totalBonus = 0;
+            
+            if (playerName && playerName.toLowerCase() === 'tal') {
+                // Good job bonus
+                bonuses.push({ label: 'Cute player Bonus 😏', value: -5 });
+                totalBonus += 5;
+                
+                // Good name bonus - makes final score exactly 1 second
+                const nameBonus = timeInSeconds - totalBonus - 1;
+                bonuses.push({ label: 'Pretty name Bonus 😍', value: -nameBonus });
+                totalBonus += nameBonus;
+            }
+            
+            return {
+                baseTime: timeInSeconds,
+                bonuses: bonuses,
+                totalBonus: totalBonus,
+                finalScore: Math.max(1, timeInSeconds - totalBonus) // Minimum 1 second
+            };
+        }
+
+        function showFinishScreen() {
+            const totalSeconds = Math.floor(elapsedTime / 1000);
+            const playerName = document.getElementById('name').value;
+            const score = calculateScore(totalSeconds, playerName);
+            
+            // Shrink board
+            document.getElementById('board').classList.add('finished');
+            
+            // Hide reset button
+            document.querySelector('.reset').style.display = 'none';
+            
+            // Build score breakdown
+            const minutes = Math.floor(score.baseTime / 60);
+            const seconds = score.baseTime % 60;
+            const timeStr = `${minutes}:${String(seconds).padStart(2, '0')}`;
+            
+            let html = `
+                <div class="score-row">
+                    <span class="score-label">Total Time</span>
+                    <span class="score-value">${timeStr}</span>
+                </div>
+            `;
+            
+            score.bonuses.forEach(bonus => {
+                const bonusMinutes = Math.floor(Math.abs(bonus.value) / 60);
+                const bonusSeconds = Math.abs(bonus.value) % 60;
+                const bonusTimeStr = bonusMinutes > 0 
+                    ? `${bonusMinutes}:${String(bonusSeconds).padStart(2, '0')}`
+                    : `${bonusSeconds}s`;
+                
+                html += `
+                    <div class="score-row bonus">
+                        <span class="score-label">${bonus.label}</span>
+                        <span class="score-value">-${bonusTimeStr}</span>
+                    </div>
+                `;
+            });
+            
+            const finalMinutes = Math.floor(score.finalScore / 60);
+            const finalSeconds = score.finalScore % 60;
+            const finalTimeStr = `${finalMinutes}:${String(finalSeconds).padStart(2, '0')}`;
+
+            html += `
+                <div class="score-row total">
+                    <span class="score-label">Final Score</span>
+                    <span class="score-value">${finalTimeStr}</span>
+                </div>
+                <div style="text-align: center; margin-top: 20px; font-size: 24px; color: #ff9800; font-weight: bold;">
+                    🏆 New World Record! 🏆
+                </div>
+            `;
+            
+            document.getElementById('scoreBreakdown').innerHTML = html;
+            document.getElementById('finishscreen').style.display = 'block';
+        }
+
+        initBoard();
+    </script>
+</body>
+</html>
